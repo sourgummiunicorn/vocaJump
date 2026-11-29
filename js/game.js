@@ -440,7 +440,7 @@ HH.Game = class {
       } else {
         st.hearts--;
         st.heartLostT = 0.9;
-        HH.Audio.play('heart');
+        HH.Audio.play(e.it.kind === 'letter' ? 'catchWrong' : 'heart');   // a wrong bubble gets its own "uh-oh"
         HH.Particles.brokenHeart(p.x, p.top - 2);
         if (st.hearts <= 0) { this.gameOver(e.it); return; }
         if (st.hearts === 1) this.toast('LAST HEART!');
@@ -448,7 +448,7 @@ HH.Game = class {
       // still going: a soft, wobbly bump
       const push = e.it.kind === 'boulder' ? HH.Entities.pushOut(e.it, seal) : undefined;
       seal.bonk(e.it.kind, push);
-      HH.Audio.play('bonk');
+      if (e.it.kind !== 'letter') HH.Audio.play('bonk');
     } else if (e.type === 'kelp') {
       // kelp never ends a run: it just slows you down and breaks the streak
       st.combo = 0;
@@ -599,7 +599,7 @@ HH.Game = class {
       wm.fly.push({ ch: it.ch, idx: wm.got, x0: p.x, y0: p.top + 6, t: 0 });
       wm.got++;
       st.bank += HH.Study.LETTER_FISH;
-      HH.Audio.play('pop');
+      HH.Audio.play('catchRight');
       HH.Particles.sparkle(p.x, p.top + 8, HH.PAL.seafoam, 6);
       if (wm.got >= wm.w.length) {
         for (const r of wm.rows) { r.live = false; for (const o of r.items) o.taken = true; }

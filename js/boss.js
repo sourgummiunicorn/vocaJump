@@ -539,7 +539,7 @@ Object.assign(HH.Game.prototype, {
       if (!b.missed) { b.firstTry++; if (b.kind !== 'preview') st.bank += HH.Boss.FISH_RIGHT; }
       b.blasts.push({ x0: p.x, y0: p.top, t: 0 });
       b.nextT = 99;                                              // no more rows until the blast lands
-      HH.Audio.play('pop');
+      HH.Audio.play('catchRight');
       HH.Particles.sparkle(p.x, p.top + 8, HH.PAL.seafoam, 8);
       this.toast(`${it.word}! BUBBLE BLAST!`);
     } else {

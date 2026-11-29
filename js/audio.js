@@ -176,6 +176,19 @@ HH.Audio = (function () {
     // a pearl's bubble: a soft rising shimmer, and a pop when it saves you
     shield() { [72, 79, 84].forEach((n, i) => tone(midi(n), 0.25, { wave: 'sine', vol: 0.1, delay: i * 0.05, vibrato: 9, vibDepth: 10 })); },
     pop() { tone(900, 0.08, { wave: 'sine', vol: 0.2, slideTo: 1600 }); noise(0.05, { filter: 'highpass', freq: 2000, vol: 0.08 }); },
+    // VOCAB: catching the RIGHT bubble: a bubbly "bloop" up, then two sparkly bells
+    catchRight() {
+      tone(660, 0.07, { wave: 'sine', vol: 0.16, slideTo: 1320, slideTime: 0.06 });
+      noise(0.03, { filter: 'highpass', freq: 3000, vol: 0.05 });
+      tone(midi(88), 0.18, { wave: 'triangle', vol: 0.08, delay: 0.06 });
+      tone(midi(95), 0.24, { wave: 'triangle', vol: 0.06, delay: 0.11, vibrato: 7, vibDepth: 8 });
+    },
+    // VOCAB: catching a WRONG bubble: a soft, droopy "uh-oh" (kind, not harsh)
+    catchWrong() {
+      tone(midi(71), 0.14, { wave: 'triangle', vol: 0.15, slideTo: midi(70), slideTime: 0.12 });
+      tone(midi(67), 0.3, { wave: 'triangle', vol: 0.15, delay: 0.15, slideTo: midi(63), slideTime: 0.28, vibrato: 8, vibDepth: 18 });
+      tone(320, 0.12, { wave: 'sine', vol: 0.07, slideTo: 150, slideTime: 0.11, delay: 0.02 });
+    },
     // sea glass: a little discovery chime
     glass() { [84, 88, 91, 96].forEach((n, i) => tone(midi(n), 0.4, { wave: 'triangle', vol: 0.09, delay: i * 0.07 })); },
     // a gentle whoosh when the pace picks up
