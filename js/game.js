@@ -23,6 +23,8 @@
 //     costs one (then a second of safety while it wobbles). No hearts left
 //     = belly flop, run over. Kelp only slows you down.
 //   - A pearl's bubble absorbs one bump without costing a heart.
+//   - A ZOOM BOLT (Cruise only) makes the seal zoom 60% faster for 5 s and
+//     bowl over anything it touches, plus 1 s of safety while it slows down.
 //   - Hitboxes start extra small and grow to normal by 700 m, so early
 //     near-misses go your way.
 //
@@ -36,6 +38,11 @@
 //
 // The simulation runs in fixed 1/120 s steps, so every hop arc is identical
 // no matter how fast the device draws. That keeps timing fair.
+
+// Zoom bolt tuning (see stepZoom)
+const ZOOM_TIME = 5;        // seconds of zooming
+const ZOOM_BOOST = 0.6;     // +60% speed at full zoom
+const ZOOM_GRACE = 1;       // seconds still safe after the zoom ends
 
 HH.Game = class {
   constructor(canvas, bgCanvas) {
@@ -93,7 +100,7 @@ HH.Game = class {
     this.seal.v = words ? 0 : 3;
     this.st = {
       dist: 0, eaten: 0, bank: 0, combo: 0, bestCombo: 0,
-      counts: { fish: 0, shrimp: 0, squid: 0, gold: 0, glass: 0 }, bumps: 0, shield: false, rhythm: 0,
+      counts: { fish: 0, shrimp: 0, squid: 0, gold: 0, glass: 0 }, bumps: 0, shield: false, rhythm: 0, zoomT: 0,
       hearts: HH.Game.HEARTS, heartLostT: 0,
       tier: 0, calm: false, toast: null, toastT: 0, newFacts: [], unlocked: [],
       // Word Mode: words spelled this run, words to practise, words already used
@@ -326,7 +333,12 @@ HH.Game = class {
   stepPlay(dt) {
     const seal = this.seal, st = this.st, gen = this.gen;
 
-    seal.runSpeed = this.speed(seal.z);
+    // ZOOM BOLT: for a few seconds the seal belly-zooms 60% faster and bowls
+    // over obstacles. zoomT counts down past 0 into a short "grace" time, so
+    // the seal is still safe while it slows back down.
+    const zoomOn = this.stepZoom(dt);
+    seal.runSpeed = this.speed(seal.z) * (1 + ZOOM_BOOST * zoomOn);
+    seal.zoom = st.zoomT > -ZOOM_GRACE;
     seal.floor = 0;
     seal.update(dt, HH.Input.steerDir());
 
@@ -377,6 +389,21 @@ HH.Game = class {
     }
   }
 
+  // How strong the zoom is right now, 0..1: a quick ramp up, a slower ramp down.
+  stepZoom(dt) {
+    const st = this.st;
+    if (!(st.zoomT > -ZOOM_GRACE)) return 0;
+    const before = st.zoomT;
+    st.zoomT -= dt;
+    if (before > 0 && st.zoomT <= 0) HH.Audio.play('zoomEnd');
+    if (st.zoomT <= 0) return 0;
+    const p = this.lastSeal;
+    // a trail of golden sparks kicked up from the belly, and lots of speed lines
+    if (p && Math.random() < dt * 60) HH.Particles.sparkle(p.x + (Math.random() - 0.5) * 22, p.groundY - 2, Math.random() < 0.5 ? HH.PAL.gold : HH.PAL.white, 2);
+    if (Math.random() < dt * 70) HH.Particles.wind();
+    return Math.max(0, Math.min(1, (ZOOM_TIME - st.zoomT) / 0.3, st.zoomT / 0.8));
+  }
+
   onSealEvent(e) {
     const p = this.lastSeal;
     if (e.type === 'hop') HH.Audio.play('hop', e.rhythm);
@@ -399,6 +426,15 @@ HH.Game = class {
     const st = this.st, seal = this.seal, p = this.lastSeal || { x: 80, y: 190, top: 160, groundY: 200 };
     if (e.type === 'eat') {
       const it = e.it;
+      if (it.kind === 'zoom') {
+        st.zoomT = ZOOM_TIME;
+        st.bank += HH.Entities.VALUE.zoom;
+        HH.Audio.play('zoom');
+        seal.setFace('happy', ZOOM_TIME);
+        HH.Particles.sparkle(p.x, p.top + 8, HH.PAL.gold, 14);
+        HH.Particles.text(p.x, p.top - 2, 'ZOOM!', HH.PAL.gold);
+        return;
+      }
       if (it.kind === 'pearl') {
         st.shield = true;
         st.bank += HH.Entities.VALUE.pearl;
@@ -449,6 +485,12 @@ HH.Game = class {
       const push = e.it.kind === 'boulder' ? HH.Entities.pushOut(e.it, seal) : undefined;
       seal.bonk(e.it.kind, push);
       if (e.it.kind !== 'letter') HH.Audio.play('bonk');
+    } else if (e.type === 'smash') {
+      // a zooming seal bowls the obstacle away: no heart lost, streak kept
+      HH.Audio.play('smash');
+      HH.Particles.dust(p.x, p.groundY, 1.2);
+      HH.Particles.sparkle(p.x, p.top + 12, HH.PAL.white, 6);
+      HH.Particles.text(p.x, p.top - 8, 'POW!', HH.PAL.gold);
     } else if (e.type === 'kelp') {
       // kelp never ends a run: it just slows you down and breaks the streak
       st.combo = 0;

@@ -270,7 +270,7 @@ HH.Level = (function () {
       rand: HH.rng(seed),
       items: [], decor: [],
       cursor: 15, decorCursor: 2, nextPileL: 8, nextPileR: 18,
-      last: '', lastGold: -999, nextGlass: 260, nextPearl: 230,
+      last: '', lastGold: -999, nextGlass: 260, nextPearl: 230, nextZoom: 110,
     };
     // a gentle line of fish right in front of the seal to get things going
     if (gen.mode !== 'words') for (let i = 0; i < 4; i++) gen.items.push(food('fish', 7 + i * 1.2, 0));
@@ -304,6 +304,11 @@ HH.Level = (function () {
         // a pearl clam: a bubble that saves you from one bump
         gen.items.push(food('pearl', after, lane(rand), 0.2));
         gen.nextPearl = z + 700 + rand() * 350;
+      } else if (z > gen.nextZoom) {
+        // a zoom bolt: grab it and the seal belly-zooms at top speed for a few
+        // seconds, bowling over anything in its way
+        gen.items.push(food('zoom', after, lane(rand), 0.2));
+        gen.nextZoom = z + 300 + rand() * 220;
       }
 
       const d = difficulty(z);

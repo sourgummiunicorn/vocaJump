@@ -918,6 +918,12 @@
     ['..kkkkkk..', '.kppppppk.', 'kpPpPpPpPk', 'kPkkkkkkPk', '.k.kwwk.k.', 'kkkwwWwkkk', 'kpPpPpPpPk', '.kkkkkkkk.'],
     ['..kkkkkk..', '.kppppppk.', 'kpPpPpPpPk', 'kPkkkkkkPk', '.k.kWWk.k.', 'kkkwWwwkkk', 'kpPpPpPpPk', '.kkkkkkkk.'],
   ];
+  // A zoom bolt: a chunky golden lightning bolt (grab it to zoom).
+  // Frame 1 has a bright glint running down it.
+  const ZOOM = [
+    ['....kkkkk', '...kyyyyk', '...kyyyk.', '..kyyyk..', '.kyyyykkk', '.kyyyyyyk', '.kkkkyyk.', '...kyyk..', '..kyyk...', '..kyk....', '.kyk.....', '.kk......'],
+    ['....kkkkk', '...kYYyyk', '...kYyyk.', '..kYyyk..', '.kYyyykkk', '.kyyyyYYk', '.kkkkYyk.', '...kYyk..', '..kYyk...', '..kYk....', '.kyk.....', '.kk......'],
+  ];
   // A smooth piece of sea glass (a rare treat worth 3 fish).
   const GLASS = ['..kkk..', '.kLLtk.', 'kLWLttk', 'kLLttTk', 'kttTTTk', '.kTTTk.', '..kkk..'];
 
@@ -1237,6 +1243,7 @@
     crab: (f) => cached(`crab|${f}`, () => fromGrid(CRAB[f], { k: '#9c4a46', c: P.coral, e: P.eye, w: P.white })),
     bird: (f) => cached(`bird|${f}`, () => fromGrid(BIRD[f], { k: '#5b6683', w: '#ffffff' })),
     pearl: (f) => cached(`pearl|${f}`, () => fromGrid(PEARL[f], { k: '#9b5e7a', p: '#f7c6d4', P: P.blush, w: '#f4f0ff', W: P.white })),
+    zoomBolt: (f) => cached(`zoom|${f}`, () => fromGrid(ZOOM[f], { k: '#7a4a1c', y: '#ffc93c', Y: '#fff6c2' })),
     seaGlass: () => cached('glass', () => fromGrid(GLASS, { k: '#2f7a7c', L: '#c9f4ea', W: P.white, t: P.seafoam, T: P.teal })),
     restingSeal, restFrame, REST_POSES, haulRock, rockPile,
     sealIcon: () => cached('sealIcon', () => fromGrid(SEAL_ICON, { k: P.outline, g: P.seal, e: P.eye, n: P.muzzle })),

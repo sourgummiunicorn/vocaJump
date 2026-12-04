@@ -31,7 +31,7 @@ HH.Entities = (function () {
 
   // What each treat is worth in the fish bucket (the shop currency).
   // Rarer treats are worth more, so chasing them is worth the risk.
-  const VALUE = { fish: 1, shrimp: 2, squid: 5, gold: 20, glass: 3, pearl: 2 };
+  const VALUE = { fish: 1, shrimp: 2, squid: 5, gold: 20, glass: 3, pearl: 2, zoom: 2 };
   const REACH = 0.34;           // how far above its belly the seal can grab food
 
 
@@ -131,6 +131,11 @@ HH.Entities = (function () {
 
       const s = SIZE[it.kind];
       if (dz < s.hd + hd && dx < s.hw + hw) {
+        // ZOOM: a zooming seal bowls straight through everything (kelp too)
+        if (seal.zoom) {
+          if (it.kind !== 'kelp') { it.hit = true; it.smashed = true; events.push({ type: 'smash', it }); }
+          continue;
+        }
         if (it.kind === 'kelp') {
           if (seal.state !== 'air' && seal.y < 0.05) {
             seal.inKelp = 0.35;
@@ -203,6 +208,7 @@ HH.Entities = (function () {
       case 'volcano': return S.volcano(it.state || 'calm', Math.floor(t * 6) % 2);
       case 'glass': return S.seaGlass();
       case 'pearl': return S.pearl(Math.floor(t * 1.5 + it.z) % 3 === 0 ? 1 : 0);
+      case 'zoom': return S.zoomBolt(Math.floor(t * 5) % 2);
     }
   }
 
@@ -287,18 +293,18 @@ HH.Entities = (function () {
   }
 
   function drawItem(g, it, t) {
-    if (it.taken || it.type === 'slot') return;
+    if (it.taken || it.smashed || it.type === 'slot') return;   // smashed: bowled away by a zooming seal
     if (it.type === 'letter') { drawLetter(g, it, t); return; }
     const wx = HH.Level.pathX(it.z) + xOf(it);
     const cv = spriteFor(it, t);
     if (it.type === 'food') {
       // food bobs gently and casts a little shadow
       const bob = Math.sin(t * 3 + it.z * 1.7) * 0.02;
-      const big = { gold: 1.4, squid: 1.2, glass: 1.3, pearl: 1.3 }[it.kind] || 1;   // rare treats stand out
+      const big = { gold: 1.4, squid: 1.2, glass: 1.3, pearl: 1.3, zoom: 1.4 }[it.kind] || 1;   // rare treats stand out
       const p = drawAt(g, cv, wx, it.z, it.e - 0.05 + bob, big, 0.55);
       // the golden fish twinkles so players notice it from far away
       // rare treats twinkle so players notice them from far away
-      if (p && (it.kind === 'gold' || it.kind === 'glass') && Math.floor(t * 4) % 2) {
+      if (p && (it.kind === 'gold' || it.kind === 'glass' || it.kind === 'zoom') && Math.floor(t * 4) % 2) {
         g.fillStyle = it.kind === 'gold' ? P.goldL : P.white;
         const k = HH.Proj.spriteScale(p.dz);
         g.fillRect(Math.round(p.x + 6 * k), Math.round(p.y - 10 * k), 1, 1);

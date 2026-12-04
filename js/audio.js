@@ -176,6 +176,16 @@ HH.Audio = (function () {
     // a pearl's bubble: a soft rising shimmer, and a pop when it saves you
     shield() { [72, 79, 84].forEach((n, i) => tone(midi(n), 0.25, { wave: 'sine', vol: 0.1, delay: i * 0.05, vibrato: 9, vibDepth: 10 })); },
     pop() { tone(900, 0.08, { wave: 'sine', vol: 0.2, slideTo: 1600 }); noise(0.05, { filter: 'highpass', freq: 2000, vol: 0.08 }); },
+    // ZOOM: a rising whoosh and a bright little fanfare
+    zoom() {
+      tone(220, 0.35, { wave: 'square', vol: 0.06, slideTo: 1100, slideTime: 0.32 });
+      noise(0.35, { filter: 'highpass', freq: 1500, vol: 0.06 });
+      [72, 76, 79, 84].forEach((n, i) => tone(midi(n), 0.1, { wave: 'p25', vol: 0.07, delay: 0.18 + i * 0.06 }));
+    },
+    // zoom winding down: a short falling slide
+    zoomEnd() { tone(700, 0.25, { wave: 'triangle', vol: 0.08, slideTo: 250, slideTime: 0.24 }); },
+    // bowling over a rock while zooming: a chunky "pok"
+    smash() { tone(180, 0.09, { wave: 'square', vol: 0.08, slideTo: 90 }); noise(0.1, { freq: 1200, vol: 0.1 }); },
     // BOSS: a nearby volcano erupts: a low whoomp and a crackle
     erupt() {
       tone(150, 0.4, { wave: 'triangle', vol: 0.16, slideTo: 60, slideTime: 0.38 });

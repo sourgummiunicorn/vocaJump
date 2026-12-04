@@ -796,6 +796,13 @@ HH.UI = (function () {
     }
     let fx = 8 + maxHearts * 10;
     if (st.shield) { bubbleIcon(g, fx, ry, t); fx += 10; }
+    // the zoom bolt and a bar for the zoom time left (blinks as it runs out)
+    if (st.zoomT > 0 && !(st.zoomT < 1.2 && Math.floor(t * 8) % 2)) {
+      g.drawImage(HH.Sprites.zoomBolt(0), fx - 4, ry - 6);
+      g.fillStyle = P.outline; g.fillRect(fx - 4, ry + 7, 11, 3);
+      g.fillStyle = P.gold; g.fillRect(fx - 3, ry + 8, Math.ceil(9 * Math.min(1, st.zoomT / 5)), 1);
+    }
+    if (st.zoomT > 0) fx += 11;
     fishIcon(g, fx - 2, ry - 3);
     F.draw(g, String(st.eaten), fx + 13, ry - 2, out);
 
