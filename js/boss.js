@@ -292,6 +292,8 @@ HH.Boss = (function () {
     const ty = by + bh + 8;
     F.draw(g, 'RIGHT WORD = HIT MURK', 10, ty, { color: P.white, outline: P.outline });
     F.draw(g, 'WRONG WORD = -1 HEART', 10, ty + 9, { color: P.uiPanel, outline: P.outline });
+    F.draw(g, 'VOLCANO: HOP IT WHEN QUIET,', 10, ty + 20, { color: '#ffd166', outline: P.outline });
+    F.draw(g, 'DODGE IT WHEN IT ERUPTS!', 10, ty + 29, { color: '#ffd166', outline: P.outline });
     const btns = [{ id: 'pause', x: 137, y: 230, w: 20, h: 20, draw: U.lifeRing }];
     if (age > 0.35) btns.unshift({ id: 'bossGo', label: 'GO!', x: 6, y: 222, w: 84, h: 24, style: 'teal', scale: 2 });
     return btns;
@@ -473,7 +475,7 @@ Object.assign(HH.Game.prototype, {
     const qs = HH.Boss.makeQuestions(words);
 
     this.runMode = 'words';
-    this.gen = HH.Level.create((Math.random() * 1e9) | 0, 'words');
+    this.gen = HH.Level.create((Math.random() * 1e9) | 0, 'boss');   // busier, with volcanoes
     HH.Level.fill(this.gen, 80);
     this.seal.reset();
     this.seal.runSpeed = this.speed(0);
@@ -589,6 +591,13 @@ Object.assign(HH.Game.prototype, {
 
   stepBoss(dt) {
     const st = this.st, b = st.boss, seal = this.seal;
+    // a volcano just ahead that starts to erupt: you hear it
+    for (const it of this.gen.items) {
+      if (it.z > seal.z + 12) break;
+      if (it.kind !== 'volcano' || it.z < seal.z - 1) continue;
+      if (it.state === 'erupt' && it.lastState !== 'erupt') HH.Audio.play('erupt');
+      it.lastState = it.state;
+    }
     // a row slipped past without a pick (hopped over): another comes
     if (b.row && b.row.z < seal.z - 0.5) { b.row.live = false; b.row = null; }
     // bubble blasts in flight

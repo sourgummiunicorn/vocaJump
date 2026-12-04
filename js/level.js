@@ -279,7 +279,7 @@ HH.Level = (function () {
 
   // Keep building until the path reaches `upto`.
   function fill(gen, upto) {
-    if (gen.mode === 'words') { fillWords(gen, upto); return; }
+    if (gen.mode === 'words' || gen.mode === 'boss') { fillWords(gen, upto); return; }
     const rand = gen.rand;
     while (gen.cursor < upto) {
       const z = gen.cursor;
@@ -328,17 +328,47 @@ HH.Level = (function () {
       gen.items.push({ type: 'slot', kind: 'slot', z, x: 0 });
       // halfway to the next row: sometimes a log to hop, a rock or a kelp patch
       const mid = z + ROW_GAP * k * 0.5;
-      const chance = Math.min(0.6, 0.3 + z / 2500);
-      if (z > 30 && rand() < chance) {
-        const r = rand();
-        if (r < 0.45) gen.items.push(obst('log', mid, 0));
-        else if (r < 0.8) gen.items.push(obst('rock', mid, lane(rand)));
-        else gen.items.push(obst('kelp', mid, lane(rand)));
+      if (gen.mode === 'boss') bossGap(gen, rand, z, mid);
+      else {
+        const chance = Math.min(0.6, 0.3 + z / 2500);
+        if (z > 30 && rand() < chance) {
+          const r = rand();
+          if (r < 0.45) gen.items.push(obst('log', mid, 0));
+          else if (r < 0.8) gen.items.push(obst('rock', mid, lane(rand)));
+          else gen.items.push(obst('kelp', mid, lane(rand)));
+        }
       }
       gen.cursor += ROW_GAP * k;
     }
     gen.items.sort((a, b) => a.z - b.z);
     fillDecor(gen, upto + 10);
+  }
+
+  // BOSS ROUNDS: busier gaps between the word rows, with little VOLCANOES.
+  // A volcano is low when it is quiet (hop it), rumbles and glows as a
+  // warning, then erupts into a lava fountain (steer around it). One lane
+  // is always left open, so every gap can be passed.
+  function volcano(z, x, rand) {
+    return Object.assign(obst('volcano', z, x), { phase: rand(), period: 2.8 + rand() * 0.8 });
+  }
+  function bossGap(gen, rand, z, mid) {
+    if (z < 18) return;                                  // a calm start
+    const r = rand();
+    if (r < 0.12) return;                                // now and then, a breather
+    const lanes = LANES.slice().sort(() => rand() - 0.5);
+    if (r < 0.5) {
+      gen.items.push(volcano(mid, lanes[0], rand));
+      if (rand() < 0.45) gen.items.push(rand() < 0.5 ? volcano(mid + 0.6, lanes[1], rand) : obst('rock', mid, lanes[1]));
+    } else if (r < 0.68) {
+      gen.items.push(obst('log', mid, 0));               // hop the log...
+      if (rand() < 0.4) gen.items.push(volcano(mid + 2.2, lanes[0], rand));   // ...then mind the volcano
+    } else if (r < 0.86) {
+      gen.items.push(obst('rock', mid, lanes[0]));
+      gen.items.push(obst('rock', mid + 0.5, lanes[1]));
+    } else {
+      gen.items.push(obst('kelp', mid, lanes[0]));
+      gen.items.push(volcano(mid + 1.2, lanes[1], rand));
+    }
   }
 
   // Scenery that never gets in the way: always off the path.

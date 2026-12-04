@@ -15,7 +15,18 @@ HH.Entities = (function () {
     log:     { hw: 1.3,  hd: 0.07, h: 0.12 },   // a hop that only just clears it still counts
     kelp:    { hw: 0.2,  hd: 0.2,  h: 0.04 },   // only slows you if you're on the sand
     crab:    { hw: 0.12, hd: 0.10, h: 0.13 },   // scuttles sideways; hop it or dodge it
+    volcano: { hw: 0.19, hd: 0.13, h: 0.16 },   // boss rounds: hop it when quiet; erupting, it is too tall
   };
+
+  // A volcano's mood right now, from its own clock:
+  //   'calm'   (most of the time): a low cone with a wisp of smoke, hop it
+  //   'rumble' (0.7 s warning):    it shakes and its crater glows
+  //   'erupt'  (0.9 s):            a lava fountain, too tall to hop
+  function volcanoState(it, t) {
+    const c = ((t / it.period + it.phase) % 1) * it.period;
+    const erupt = it.period - 0.9, rumble = erupt - 0.7;
+    return c >= erupt ? 'erupt' : c >= rumble ? 'rumble' : 'calm';
+  }
   const SEAL_HW = 0.1, SEAL_HD = 0.09;
 
   // What each treat is worth in the fish bucket (the shop currency).
@@ -29,6 +40,7 @@ HH.Entities = (function () {
   function update(items, t) {
     for (const it of items) {
       if (it.kind === 'crab') it.cx = it.x + it.swing * Math.sin(t * it.rate + it.phase);
+      else if (it.kind === 'volcano') it.state = volcanoState(it, t);
     }
   }
   const xOf = (it) => (it.cx !== undefined ? it.cx : it.x);
@@ -127,7 +139,8 @@ HH.Entities = (function () {
           continue;
         }
         if (seal.invuln > 0) continue;
-        if (seal.y < s.h - lower) {
+        const tall = it.kind === 'volcano' && it.state === 'erupt' ? 2 : s.h;   // lava: no hopping over it
+        if (seal.y < tall - lower) {
           it.hit = true;
           events.push({ type: 'bonk', it });
         }
@@ -187,6 +200,7 @@ HH.Entities = (function () {
       case 'log': return S.log(266, 18);
       case 'kelp': return S.kelp(Math.floor(t * 2.5 + it.z) % 2);
       case 'crab': return S.crab(Math.floor(t * 8 + it.phase) % 2);
+      case 'volcano': return S.volcano(it.state || 'calm', Math.floor(t * 6) % 2);
       case 'glass': return S.seaGlass();
       case 'pearl': return S.pearl(Math.floor(t * 1.5 + it.z) % 3 === 0 ? 1 : 0);
     }
@@ -241,6 +255,37 @@ HH.Entities = (function () {
     HH.Font.draw(g, it.word, cx + (sc === 2 ? 0 : 1), cy - (sc === 2 ? 5 : 2), { align: 'center', scale: sc, color: P.outline });
   }
 
+  // A boss-round volcano: the cone, then smoke or a lava fountain on top.
+  function drawVolcano(g, it, cv, wx, t) {
+    const shake = it.state === 'rumble' ? (Math.floor(t * 30) % 2 ? 0.02 : -0.02) : 0;
+    const BIG = 1.7;                                       // drawn larger than a rock, so it reads as a volcano
+    const p = drawAt(g, cv, wx + shake, it.z, 0, BIG, 0.9);
+    if (!p) return;
+    const k = HH.Proj.spriteScale(p.dz) * BIG;
+    const topY = p.y - cv.height * k + 2 * k, cx = p.x;
+    const dot = (x, y, r, c) => pixelEllipse(g, x, y, Math.max(1, r * k), Math.max(1, r * k), c);
+    if (it.state === 'erupt') {
+      // a fountain of lava blobs arcing out of the crater
+      for (let i = 0; i < 12; i++) {
+        const a = (t * 2.2 + i / 12) % 1;                  // each blob's flight, 0..1
+        const side = (i % 3) - 1 + (i % 2 ? 0.4 : -0.3);
+        const x = cx + side * 11 * k * a;
+        const y = topY - Math.sin(a * Math.PI) * 26 * k;
+        dot(x, y, a < 0.5 ? 3.6 : 2.8, P.outline);
+        dot(x, y, a < 0.5 ? 2.7 : 2, i % 3 === 0 ? '#ffd166' : i % 3 === 1 ? '#f28c38' : '#e4573d');
+      }
+      dot(cx, topY - 4 * k, 3.4, '#ffd166');             // the glow at the mouth
+    } else {
+      // a lazy wisp of smoke (thicker and darker while it rumbles)
+      const n = it.state === 'rumble' ? 4 : 2;
+      for (let i = 0; i < n; i++) {
+        const a = (t * 0.6 + i / n) % 1;
+        dot(cx + Math.sin(a * 6 + i) * 3 * k, topY - (4 + a * 16) * k, (it.state === 'rumble' ? 2.6 : 1.8) * (1 - a * 0.4),
+          it.state === 'rumble' ? '#8d8a99' : '#c9c6d3');
+      }
+    }
+  }
+
   function drawItem(g, it, t) {
     if (it.taken || it.type === 'slot') return;
     if (it.type === 'letter') { drawLetter(g, it, t); return; }
@@ -263,6 +308,8 @@ HH.Entities = (function () {
       drawAt(g, cv, wx, it.z, 0.0, 1);
     } else if (it.kind === 'crab') {
       drawAt(g, cv, wx, it.z, 0, 2, 0.8);
+    } else if (it.kind === 'volcano') {
+      drawVolcano(g, it, cv, wx, t);
     } else {
       drawAt(g, cv, wx, it.z, 0, 1, it.kind === 'log' ? 0 : 0.8);
     }

@@ -1178,6 +1178,51 @@
     });
   }
 
+  // A little VOLCANO for boss rounds (30 x 22): a stubby, friendly cone.
+  //   'calm'   dark crater          'rumble'  glowing crater and cracks
+  //   'erupt'  lava running down the sides
+  // `f` (0/1) flickers the glow.
+  function volcano(state, f) {
+    return cached(`volcano|${state}|${f}`, () => {
+      const W = 30, H = 22, r = new Raster(W + 2, H + 2);
+      const cx = (W + 2) / 2, rock = '#8a7783', rockL = '#ad9aa6', rockD = '#5f505c';
+      const hot = f ? '#ffd166' : '#f28c38', lava = '#f28c38', lavaD = '#e4573d';
+      const half = (y) => 4 + Math.pow(y / H, 0.85) * 11.5 + Math.sin(y * 1.7) * 0.4;   // a bit lumpy
+      for (let y = 1; y <= H; y++) {
+        const hw = half(y);
+        for (let x = 1; x <= W; x++) {
+          const dx = x + 0.5 - cx;
+          if (Math.abs(dx) > hw) continue;
+          const side = dx / hw;
+          let c = side < -0.35 ? rockL : side > 0.45 ? rockD : rock;            // lit from the left
+          if ((x * 5 + y * 3) % 13 === 0) c = rockD;                           // speckles
+          r.set(x, y, c);
+        }
+      }
+      // the crater: a dark (or glowing) dip across the top
+      for (let x = Math.round(cx - 3); x <= Math.round(cx + 2); x++) r.set(x, 1, state === 'calm' ? '#3a2f38' : hot);
+      for (let x = Math.round(cx - 2); x <= Math.round(cx + 1); x++) r.set(x, 2, state === 'calm' ? '#4a3d48' : lava);
+      if (state === 'rumble') {
+        // glowing cracks
+        for (const [x0, y0, dx] of [[-3, 5, -1], [3, 7, 1], [0, 10, -1]]) {
+          for (let i = 0; i < 4; i++) r.set(Math.round(cx + x0 + dx * Math.floor(i / 2)), y0 + i, (i + f) % 2 ? hot : lava);
+        }
+      }
+      if (state === 'erupt') {
+        // lava runs down the sides in three wiggly streams
+        for (const [x0, len] of [[-4, 13], [0, 9], [4, 15]]) {
+          for (let y = 2; y < 2 + len; y++) {
+            const x = Math.round(cx + x0 * (0.6 + y / H) + Math.sin(y * 0.9 + x0) * 0.6);
+            r.set(x, y, y % 3 === f ? '#ffd166' : y > len ? lavaD : lava);
+            if (y < len - 2) r.set(x + 1, y, lava);
+          }
+        }
+      }
+      r.outline(P.outline);
+      return r.toCanvas();
+    });
+  }
+
   // A little seal head for the HUD.
   const SEAL_ICON = ['.kkkkk.', 'kgggggk', 'kegkegk', 'kgnnggk', '.kkkkk.'];
 
@@ -1187,7 +1232,7 @@
     goldFish: () => cached('gold', () => fromGrid(FISH, { k: '#8a5a2b', h: P.goldL, g: P.goldD, s: P.gold, w: P.white, e: P.eye })),
     shrimp: () => cached('shrimp', () => fromGrid(SHRIMP, { k: '#a64c49', p: '#f9a593', P: P.coral, e: P.eye })),
     squid: () => cached('squid', () => fromGrid(SQUID, { k: '#6c5b98', L: P.lavender, h: '#e2d8f5', e: P.eye, w: P.white })),
-    rock, log, kelp, lighthouse, cloud,
+    rock, log, kelp, lighthouse, cloud, volcano,
     decor: (name) => cached(`decor|${name}`, () => fromGrid(DECOR[name], DECOR_MAP[name])),
     crab: (f) => cached(`crab|${f}`, () => fromGrid(CRAB[f], { k: '#9c4a46', c: P.coral, e: P.eye, w: P.white })),
     bird: (f) => cached(`bird|${f}`, () => fromGrid(BIRD[f], { k: '#5b6683', w: '#ffffff' })),

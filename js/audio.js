@@ -176,6 +176,11 @@ HH.Audio = (function () {
     // a pearl's bubble: a soft rising shimmer, and a pop when it saves you
     shield() { [72, 79, 84].forEach((n, i) => tone(midi(n), 0.25, { wave: 'sine', vol: 0.1, delay: i * 0.05, vibrato: 9, vibDepth: 10 })); },
     pop() { tone(900, 0.08, { wave: 'sine', vol: 0.2, slideTo: 1600 }); noise(0.05, { filter: 'highpass', freq: 2000, vol: 0.08 }); },
+    // BOSS: a nearby volcano erupts: a low whoomp and a crackle
+    erupt() {
+      tone(150, 0.4, { wave: 'triangle', vol: 0.16, slideTo: 60, slideTime: 0.38 });
+      noise(0.35, { freq: 700, vol: 0.12 });
+    },
     // VOCAB: catching the RIGHT bubble: a bubbly "bloop" up, then two sparkly bells
     catchRight() {
       tone(660, 0.08, { wave: 'sine', vol: 0.24, slideTo: 1320, slideTime: 0.06 });
